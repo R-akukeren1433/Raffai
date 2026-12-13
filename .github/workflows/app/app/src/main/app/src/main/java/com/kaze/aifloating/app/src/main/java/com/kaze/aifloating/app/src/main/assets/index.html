@@ -1,0 +1,347 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RaffAI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: rgba(12, 12, 20, 0.94);
+    color: white;
+}
+
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    padding: 12px;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.logo {
+    font-size: 21px;
+    font-weight: bold;
+    color: #a78bfa;
+}
+
+select, button, textarea {
+    font-family: inherit;
+}
+
+select {
+    background: #252536;
+    color: white;
+    border: 1px solid #44445a;
+    padding: 8px;
+    border-radius: 9px;
+}
+
+.reset {
+    background: #39252e;
+    color: #ff9ba9;
+    border: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+}
+
+.messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 5px 0;
+}
+
+.message {
+    padding: 11px;
+    border-radius: 12px;
+    max-width: 95%;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.user {
+    background: #5140a8;
+    align-self: flex-end;
+}
+
+.ai {
+    background: #252536;
+    align-self: flex-start;
+}
+
+.codebox {
+    background: #09090f;
+    border: 1px solid #414154;
+    border-radius: 10px;
+    margin: 8px 0;
+    overflow: hidden;
+}
+
+.codehead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #1d1d2a;
+    padding: 8px;
+    color: #b9aaff;
+    font-size: 12px;
+}
+
+.codehead button {
+    background: #5947b8;
+    color: white;
+    border: 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+}
+
+pre {
+    margin: 0;
+    padding: 12px;
+    overflow-x: auto;
+    white-space: pre;
+    color: #d8d8e8;
+}
+
+code {
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.bottom {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+textarea {
+    flex: 1;
+    resize: none;
+    height: 44px;
+    background: #252536;
+    color: white;
+    border: 1px solid #44445a;
+    border-radius: 10px;
+    padding: 12px;
+    outline: none;
+}
+
+.send {
+    width: 48px;
+    border: 0;
+    border-radius: 10px;
+    background: #7558e8;
+    color: white;
+    font-size: 18px;
+}
+
+.status {
+    font-size: 11px;
+    color: #999;
+    padding-top: 7px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <div class="top">
+        <div class="logo">✦ RaffAI</div>
+
+        <select id="model">
+            <option value="gpt-4o-mini">GPT-4o Mini</option>
+            <option value="llama-4">Llama 4</option>
+            <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+        </select>
+
+        <button class="reset" onclick="resetChat()">Reset</button>
+    </div>
+
+    <div class="messages" id="messages">
+        <div class="message ai">
+            Halo! Saya RaffAI. Ada yang bisa saya bantu?
+        </div>
+    </div>
+
+    <div class="status" id="status">Siap digunakan</div>
+
+    <div class="bottom">
+        <textarea id="prompt" placeholder="Tulis pesan..." ></textarea>
+        <button class="send" onclick="sendMessage()">➤</button>
+    </div>
+
+</div>
+
+<script>
+
+let sessionId = localStorage.getItem("raffai_session") || "";
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("prompt");
+const statusText = document.getElementById("status");
+
+function escapeHTML(text) {
+    return String(text).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function formatMessage(text) {
+    const parts = String(text).split(/(```[\s\S]*?```)/g);
+
+    return parts.map(part => {
+        if (part.startsWith("```") && part.endsWith("```")) {
+            const content = part
+                .replace(/^```[^\n]*\n?/, "")
+                .replace(/```$/, "");
+
+            const safe = escapeHTML(content);
+
+            return `
+                <div class="codebox">
+                    <div class="codehead">
+                        <span>KODE</span>
+                        <button onclick="copyCode(this)">Salin</button>
+                    </div>
+                    <pre><code>${safe}</code></pre>
+                </div>
+            `;
+        }
+
+        return escapeHTML(part);
+    }).join("");
+}
+
+function copyCode(button) {
+    const code = button
+        .closest(".codebox")
+        .querySelector("code").textContent;
+
+    if (window.AndroidBridge) {
+        AndroidBridge.copyText(code);
+        button.textContent = "Tersalin!";
+        setTimeout(() => button.textContent = "Salin", 1500);
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(code);
+    }
+}
+
+function addMessage(text, type) {
+    const div = document.createElement("div");
+    div.className = "message " + type;
+
+    if (type === "ai") {
+        div.innerHTML = formatMessage(text);
+    } else {
+        div.textContent = text;
+    }
+
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+async function sendMessage() {
+    const prompt = input.value.trim();
+
+    if (!prompt) return;
+
+    const model = document.getElementById("model").value;
+
+    addMessage(prompt, "user");
+
+    input.value = "";
+    input.disabled = true;
+
+    statusText.textContent = "RaffAI sedang berpikir...";
+
+    try {
+        const url = new URL("https://api-cloud.my.id/ai/aiapp");
+
+        url.search = new URLSearchParams({
+            mode: "chat",
+            model: model,
+            prompt: prompt,
+            session: sessionId
+        });
+
+        const response = await fetch(url.toString(), {
+            method: "GET"
+        });
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+
+        if (!data.status || !data.result) {
+            throw new Error("Respons API tidak valid");
+        }
+
+        const answer = data.result.text || "Tidak ada jawaban.";
+
+        if (data.result.sessionId) {
+            sessionId = data.result.sessionId;
+            localStorage.setItem("raffai_session", sessionId);
+        }
+
+        addMessage(answer, "ai");
+
+        statusText.textContent = "Siap digunakan";
+
+    } catch (error) {
+        addMessage("Gagal menghubungi server: " + error.message, "ai");
+        statusText.textContent = "Koneksi gagal";
+    }
+
+    input.disabled = false;
+    input.focus();
+}
+
+function resetChat() {
+    sessionId = "";
+    localStorage.removeItem("raffai_session");
+
+    messages.innerHTML = "";
+
+    addMessage("Chat berhasil direset. Mulai percakapan baru!", "ai");
+
+    statusText.textContent = "Sesi baru";
+}
+
+input.addEventListener("keydown", function(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+
+</script>
+
+</body>
+</html>
