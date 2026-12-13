@@ -4,159 +4,448 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100d19">
 <title>RaffAI</title>
 
 <style>
+:root {
+    --bg: #100d19;
+    --panel: #191426;
+    --panel2: #211a31;
+    --purple: #9565ff;
+    --purple2: #7042d8;
+    --text: #f5f0ff;
+    --muted: #9990aa;
+    --border: rgba(180,145,255,.15);
+}
+
 * {
     box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
 body {
-    margin: 0;
-    font-family: Arial, sans-serif;
-    background: rgba(12, 12, 20, 0.94);
-    color: white;
+    font-family: Inter, Arial, sans-serif;
+    background: transparent;
+    color: var(--text);
+    height: 100dvh;
+    overflow: hidden;
 }
 
 .app {
+    height: 100%;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    padding: 12px;
+    background:
+        radial-gradient(ellipse at 50% -20%, #50307855, transparent 60%),
+        rgba(16,13,25,.97);
+    overflow: hidden;
 }
 
-.top {
+/* HEADER */
+
+.header {
+    padding: 15px 14px 12px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(24,19,36,.94);
+}
+
+.header-top {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 8px;
-    margin-bottom: 12px;
+    justify-content: space-between;
+    margin-bottom: 13px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
 }
 
 .logo {
-    font-size: 21px;
-    font-weight: bold;
-    color: #a78bfa;
+    width: 37px;
+    height: 37px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg,#a47aff,#6337ca);
+    box-shadow: 0 0 20px #9565ff44;
+    font-size: 20px;
 }
 
-select, button, textarea {
-    font-family: inherit;
+.brand-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -.5px;
+}
+
+.brand-name span {
+    color: #ad8aff;
+}
+
+.brand-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+
+.online {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: #b9a4dc;
+}
+
+.online-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #a77aff;
+    box-shadow: 0 0 8px #a77aff;
+}
+
+.header-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.model-box {
+    flex: 1;
+    min-width: 0;
+}
+
+.model-label {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    margin-bottom: 5px;
 }
 
 select {
-    background: #252536;
+    width: 100%;
+    background: #292139;
+    border: 1px solid var(--border);
     color: white;
-    border: 1px solid #44445a;
-    padding: 8px;
+    padding: 9px;
     border-radius: 9px;
+    outline: none;
+    font-size: 11px;
 }
 
-.reset {
-    background: #39252e;
-    color: #ff9ba9;
-    border: 0;
-    padding: 8px 10px;
-    border-radius: 8px;
+.reset-btn {
+    align-self: flex-end;
+    border: 1px solid #704b9c55;
+    background: #39234855;
+    color: #d3b6ff;
+    padding: 10px;
+    border-radius: 9px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
 }
+
+/* CHAT */
 
 .messages {
     flex: 1;
     overflow-y: auto;
+    padding: 16px 12px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 5px 0;
+    gap: 15px;
+    scroll-behavior: smooth;
 }
+
+.messages::-webkit-scrollbar {
+    width: 3px;
+}
+
+.messages::-webkit-scrollbar-thumb {
+    background: #6744a5;
+    border-radius: 10px;
+}
+
+.welcome {
+    text-align: center;
+    margin: auto 0;
+    padding: 15px 8px;
+}
+
+.welcome-icon {
+    width: 62px;
+    height: 62px;
+    margin: 0 auto 15px;
+    display: grid;
+    place-items: center;
+    border-radius: 21px;
+    background: linear-gradient(135deg,#a67aff,#5d35b6);
+    box-shadow: 0 0 35px #8751ed44;
+    font-size: 30px;
+}
+
+.welcome h2 {
+    font-size: 21px;
+    margin-bottom: 8px;
+}
+
+.welcome h2 span {
+    color: #ad89ff;
+}
+
+.welcome p {
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--muted);
+}
+
+.suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin-top: 18px;
+}
+
+.suggestion {
+    border: 1px solid var(--border);
+    background: #211a31;
+    color: #d5c5f5;
+    padding: 9px 11px;
+    border-radius: 20px;
+    font-size: 10px;
+}
+
+/* MESSAGE */
 
 .message {
-    padding: 11px;
-    border-radius: 12px;
-    max-width: 95%;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
+    display: flex;
+    flex-direction: column;
+    max-width: 94%;
+    gap: 5px;
+    animation: appear .25s ease;
 }
 
-.user {
-    background: #5140a8;
+@keyframes appear {
+    from {
+        opacity: 0;
+        transform: translateY(7px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.message.user {
     align-self: flex-end;
 }
 
-.ai {
-    background: #252536;
+.message.ai {
     align-self: flex-start;
 }
 
-.codebox {
-    background: #09090f;
-    border: 1px solid #414154;
-    border-radius: 10px;
-    margin: 8px 0;
-    overflow: hidden;
+.message-label {
+    font-size: 10px;
+    color: #aa96ce;
+    padding: 0 4px;
 }
 
-.codehead {
+.message-content {
+    padding: 11px 12px;
+    border-radius: 13px;
+    font-size: 12px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+}
+
+.user .message-content {
+    background: linear-gradient(135deg,#7950d1,#5732a3);
+    border-bottom-right-radius: 4px;
+    color: white;
+}
+
+.ai .message-content {
+    background: #211a30;
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    color: #eee7fa;
+}
+
+.message-content p {
+    margin: 5px 0;
+}
+
+.message-content strong {
+    color: #c7aaff;
+}
+
+.message-content ul {
+    padding-left: 18px;
+    margin: 7px 0;
+}
+
+/* CODE */
+
+.codebox {
+    margin: 9px 0;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid #7050a955;
+    background: #100d19;
+}
+
+.code-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: #1d1d2a;
-    padding: 8px;
-    color: #b9aaff;
-    font-size: 12px;
+    padding: 9px 11px;
+    background: #241b34;
+    border-bottom: 1px solid var(--border);
 }
 
-.codehead button {
-    background: #5947b8;
+.code-title {
+    color: #bca1ef;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.copy-btn {
+    background: #7950d1;
     color: white;
-    border: 0;
-    padding: 6px 10px;
+    border: none;
     border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 10px;
+    font-weight: bold;
+    cursor: pointer;
 }
 
-pre {
-    margin: 0;
+.copy-btn:active {
+    transform: scale(.95);
+    background: #a07aff;
+}
+
+.codebox pre {
     padding: 12px;
     overflow-x: auto;
     white-space: pre;
-    color: #d8d8e8;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #d9c9ff;
 }
 
-code {
-    font-family: monospace;
-    font-size: 12px;
+.codebox code {
+    font-family: Consolas, monospace;
 }
 
-.bottom {
+/* TYPING */
+
+.typing {
     display: flex;
+    gap: 5px;
+    padding: 5px;
+}
+
+.typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #a77aff;
+    animation: bounce .8s infinite alternate;
+}
+
+.typing span:nth-child(2) {
+    animation-delay: .2s;
+}
+
+.typing span:nth-child(3) {
+    animation-delay: .4s;
+}
+
+@keyframes bounce {
+    to {
+        opacity: .3;
+        transform: translateY(-5px);
+    }
+}
+
+/* FOOTER */
+
+.footer {
+    padding: 10px 12px 12px;
+    background: rgba(24,19,36,.97);
+    border-top: 1px solid var(--border);
+}
+
+.input-wrap {
+    display: flex;
+    align-items: flex-end;
     gap: 8px;
-    margin-top: 10px;
+    padding: 7px;
+    border-radius: 13px;
+    border: 1px solid #7452a955;
+    background: #211a30;
+    transition: border .2s;
+}
+
+.input-wrap:focus-within {
+    border-color: #a17aff;
 }
 
 textarea {
     flex: 1;
+    min-width: 0;
+    max-height: 110px;
     resize: none;
-    height: 44px;
-    background: #252536;
-    color: white;
-    border: 1px solid #44445a;
-    border-radius: 10px;
-    padding: 12px;
+    border: none;
     outline: none;
-}
-
-.send {
-    width: 48px;
-    border: 0;
-    border-radius: 10px;
-    background: #7558e8;
+    background: transparent;
     color: white;
-    font-size: 18px;
+    padding: 9px 5px;
+    font-family: inherit;
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.status {
-    font-size: 11px;
-    color: #999;
-    padding-top: 7px;
+textarea::placeholder {
+    color: #81758f;
+}
+
+.send-btn {
+    width: 37px;
+    height: 37px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg,#a47aff,#7143cf);
+    color: white;
+    font-size: 17px;
+    box-shadow: 0 3px 12px #8953e544;
+}
+
+.send-btn:disabled {
+    opacity: .5;
+}
+
+.footer-note {
+    text-align: center;
+    color: #71687e;
+    font-size: 9px;
+    margin-top: 8px;
+}
+
+button {
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button:active {
+    opacity: .75;
 }
 
 </style>
@@ -166,131 +455,331 @@ textarea {
 
 <div class="app">
 
-    <div class="top">
-        <div class="logo">✦ RaffAI</div>
+    <header class="header">
 
-        <select id="model">
-            <option value="gpt-4o-mini">GPT-4o Mini</option>
-            <option value="llama-4">Llama 4</option>
-            <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
-        </select>
+        <div class="header-top">
 
-        <button class="reset" onclick="resetChat()">Reset</button>
-    </div>
+            <div class="brand">
+                <div class="logo">✦</div>
 
-    <div class="messages" id="messages">
-        <div class="message ai">
-            Halo! Saya RaffAI. Ada yang bisa saya bantu?
+                <div>
+                    <div class="brand-name">raff<span>ai</span></div>
+                    <div class="brand-sub">YOUR AI ASSISTANT</div>
+                </div>
+            </div>
+
+            <div class="online">
+                <span class="online-dot"></span>
+                READY
+            </div>
+
         </div>
-    </div>
 
-    <div class="status" id="status">Siap digunakan</div>
+        <div class="header-bottom">
 
-    <div class="bottom">
-        <textarea id="prompt" placeholder="Tulis pesan..." ></textarea>
-        <button class="send" onclick="sendMessage()">➤</button>
+            <div class="model-box">
+                <label class="model-label">AI MODEL</label>
+
+                <select id="model">
+                    <option value="gpt-4o-mini">GPT-4o Mini</option>
+                    <option value="llama-4">Llama 4</option>
+                    <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+                </select>
+            </div>
+
+            <button class="reset-btn" id="resetBtn">
+                ↻ Reset Chat
+            </button>
+
+        </div>
+
+    </header>
+
+    <main class="messages" id="messages">
+
+        <div class="welcome" id="welcome">
+
+            <div class="welcome-icon">✦</div>
+
+            <h2>Welcome to <span>RaffAI</span></h2>
+
+            <p>
+                Your intelligent AI assistant.<br>
+                Ask anything and explore new ideas.
+            </p>
+
+            <div class="suggestions">
+                <button class="suggestion" data-prompt="Jelaskan tentang AI">Tentang AI</button>
+                <button class="suggestion" data-prompt="Bantu saya membuat kode HTML">Coding</button>
+                <button class="suggestion" data-prompt="Berikan ide aplikasi keren">Ide aplikasi</button>
+            </div>
+
+        </div>
+
+    </main>
+
+    <div class="footer">
+
+        <div class="input-wrap">
+
+            <textarea
+                id="prompt"
+                rows="1"
+                placeholder="Tanyakan sesuatu kepada RaffAI..."
+            ></textarea>
+
+            <button class="send-btn" id="sendBtn">➤</button>
+
+        </div>
+
+        <div class="footer-note">
+            RaffAI can make mistakes. Check important information.
+        </div>
+
     </div>
 
 </div>
 
 <script>
 
-let sessionId = localStorage.getItem("raffai_session") || "";
-
 const messages = document.getElementById("messages");
 const input = document.getElementById("prompt");
-const statusText = document.getElementById("status");
+const sendBtn = document.getElementById("sendBtn");
+const resetBtn = document.getElementById("resetBtn");
+const modelSelect = document.getElementById("model");
+const welcome = document.getElementById("welcome");
 
-function escapeHTML(text) {
-    return String(text).replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
-}
+let sessionId = localStorage.getItem("raffai_session") || "";
+let busy = false;
 
-function formatMessage(text) {
-    const parts = String(text).split(/(```[\s\S]*?```)/g);
-
-    return parts.map(part => {
-        if (part.startsWith("```") && part.endsWith("```")) {
-            const content = part
-                .replace(/^```[^\n]*\n?/, "")
-                .replace(/```$/, "");
-
-            const safe = escapeHTML(content);
-
-            return `
-                <div class="codebox">
-                    <div class="codehead">
-                        <span>KODE</span>
-                        <button onclick="copyCode(this)">Salin</button>
-                    </div>
-                    <pre><code>${safe}</code></pre>
-                </div>
-            `;
-        }
-
-        return escapeHTML(part);
-    }).join("");
-}
-
-function copyCode(button) {
-    const code = button
-        .closest(".codebox")
-        .querySelector("code").textContent;
-
-    if (window.AndroidBridge) {
-        AndroidBridge.copyText(code);
-        button.textContent = "Tersalin!";
-        setTimeout(() => button.textContent = "Salin", 1500);
-    } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(code);
-    }
-}
-
-function addMessage(text, type) {
-    const div = document.createElement("div");
-    div.className = "message " + type;
-
-    if (type === "ai") {
-        div.innerHTML = formatMessage(text);
-    } else {
-        div.textContent = text;
-    }
-
-    messages.appendChild(div);
+function scrollBottom() {
     messages.scrollTop = messages.scrollHeight;
 }
 
+function createMessage(type, label) {
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "message " + type;
+
+    const title = document.createElement("div");
+    title.className = "message-label";
+    title.textContent = label;
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+
+    wrapper.appendChild(title);
+    wrapper.appendChild(content);
+
+    messages.appendChild(wrapper);
+
+    return content;
+}
+
+function formatText(element, text) {
+
+    const parts = String(text).split(/(```[\s\S]*?```)/g);
+
+    parts.forEach(part => {
+
+        if (part.startsWith("```") && part.endsWith("```")) {
+
+            let code = part.slice(3, -3);
+            let firstNewline = code.indexOf("\n");
+            let language = "CODE";
+
+            if (firstNewline !== -1) {
+                language = code.slice(0, firstNewline).trim() || "CODE";
+                code = code.slice(firstNewline + 1);
+            }
+
+            const box = document.createElement("div");
+            box.className = "codebox";
+
+            const header = document.createElement("div");
+            header.className = "code-header";
+
+            const title = document.createElement("span");
+            title.className = "code-title";
+            title.textContent = language.toUpperCase();
+
+            const copy = document.createElement("button");
+            copy.className = "copy-btn";
+            copy.textContent = "Salin";
+
+            const pre = document.createElement("pre");
+            const codeElement = document.createElement("code");
+
+            codeElement.textContent = code;
+
+            pre.appendChild(codeElement);
+
+            copy.addEventListener("click", async () => {
+
+                const original = copy.textContent;
+
+                copy.disabled = true;
+                copy.textContent = "Menyalin...";
+
+                try {
+
+                    if (window.AndroidBridge &&
+                        typeof window.AndroidBridge.copyText === "function") {
+
+                        window.AndroidBridge.copyText(code);
+
+                    } else if (navigator.clipboard &&
+                               navigator.clipboard.writeText) {
+
+                        await navigator.clipboard.writeText(code);
+
+                    } else {
+
+                        const temp = document.createElement("textarea");
+                        temp.value = code;
+                        temp.style.position = "fixed";
+                        temp.style.opacity = "0";
+
+                        document.body.appendChild(temp);
+                        temp.select();
+
+                        const success = document.execCommand("copy");
+                        temp.remove();
+
+                        if (!success) {
+                            throw new Error("Clipboard tidak tersedia");
+                        }
+                    }
+
+                    copy.textContent = "✓ Tersalin";
+
+                } catch (error) {
+
+                    copy.textContent = "Gagal menyalin";
+                    console.error(error);
+
+                }
+
+                setTimeout(() => {
+                    copy.textContent = original;
+                    copy.disabled = false;
+                }, 1500);
+
+            });
+
+            header.appendChild(title);
+            header.appendChild(copy);
+
+            box.appendChild(header);
+            box.appendChild(pre);
+
+            element.appendChild(box);
+
+        } else {
+
+            const paragraph = document.createElement("p");
+            paragraph.textContent = part;
+            element.appendChild(paragraph);
+
+        }
+
+    });
+
+}
+
+function addUserMessage(text) {
+
+    if (welcome) welcome.remove();
+
+    const content = createMessage("user", "YOU");
+    content.textContent = text;
+
+    scrollBottom();
+}
+
+function addAIMessage(text) {
+
+    if (welcome) welcome.remove();
+
+    const content = createMessage("ai", "✦ RAFFAI");
+
+    formatText(content, text);
+
+    scrollBottom();
+}
+
+function showTyping() {
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "message ai";
+    wrapper.id = "typing";
+
+    const label = document.createElement("div");
+    label.className = "message-label";
+    label.textContent = "✦ RAFFAI";
+
+    const content = document.createElement("div");
+    content.className = "message-content";
+
+    const dots = document.createElement("div");
+    dots.className = "typing";
+
+    for (let i = 0; i < 3; i++) {
+        dots.appendChild(document.createElement("span"));
+    }
+
+    content.appendChild(dots);
+    wrapper.appendChild(label);
+    wrapper.appendChild(content);
+
+    messages.appendChild(wrapper);
+
+    scrollBottom();
+}
+
+function hideTyping() {
+
+    const typing = document.getElementById("typing");
+
+    if (typing) typing.remove();
+}
+
 async function sendMessage() {
+
     const prompt = input.value.trim();
 
-    if (!prompt) return;
+    if (!prompt || busy) return;
 
-    const model = document.getElementById("model").value;
+    const model = modelSelect.value;
 
-    addMessage(prompt, "user");
+    addUserMessage(prompt);
 
     input.value = "";
-    input.disabled = true;
+    input.style.height = "auto";
 
-    statusText.textContent = "RaffAI sedang berpikir...";
+    busy = true;
+    sendBtn.disabled = true;
+
+    showTyping();
 
     try {
-        const url = new URL("https://api-cloud.my.id/ai/aiapp");
+
+        const url = new URL(
+            "https://api-cloud.my.id/ai/aiapp"
+        );
 
         url.search = new URLSearchParams({
             mode: "chat",
             model: model,
             prompt: prompt,
             session: sessionId
-        });
+        }).toString();
 
         const response = await fetch(url.toString(), {
-            method: "GET"
+            method: "GET",
+            headers: {
+                "Accept": "application/json"
+            }
         });
 
         if (!response.ok) {
@@ -310,35 +799,87 @@ async function sendMessage() {
             localStorage.setItem("raffai_session", sessionId);
         }
 
-        addMessage(answer, "ai");
-
-        statusText.textContent = "Siap digunakan";
+        hideTyping();
+        addAIMessage(answer);
 
     } catch (error) {
-        addMessage("Gagal menghubungi server: " + error.message, "ai");
-        statusText.textContent = "Koneksi gagal";
+
+        hideTyping();
+
+        addAIMessage(
+            "Maaf, terjadi kesalahan saat menghubungi server.\n\n" +
+            "Detail: " + error.message
+        );
+
+    } finally {
+
+        busy = false;
+        sendBtn.disabled = false;
+        input.focus();
+
     }
 
-    input.disabled = false;
-    input.focus();
 }
 
 function resetChat() {
+
     sessionId = "";
+
     localStorage.removeItem("raffai_session");
 
     messages.innerHTML = "";
 
-    addMessage("Chat berhasil direset. Mulai percakapan baru!", "ai");
+    if (welcome) {
+        messages.appendChild(welcome);
+    } else {
 
-    statusText.textContent = "Sesi baru";
+        const newWelcome = document.createElement("div");
+        newWelcome.className = "welcome";
+        newWelcome.innerHTML =
+            '<div class="welcome-icon">✦</div>' +
+            '<h2>Welcome to <span>RaffAI</span></h2>' +
+            '<p>Your intelligent AI assistant.<br>Ask anything and explore new ideas.</p>';
+
+        messages.appendChild(newWelcome);
+    }
+
+    scrollBottom();
+
 }
 
-input.addEventListener("keydown", function(event) {
+sendBtn.addEventListener("click", sendMessage);
+
+resetBtn.addEventListener("click", resetChat);
+
+input.addEventListener("keydown", event => {
+
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         sendMessage();
     }
+
+});
+
+input.addEventListener("input", () => {
+
+    input.style.height = "auto";
+
+    input.style.height =
+        Math.min(input.scrollHeight, 110) + "px";
+
+});
+
+document.querySelectorAll(".suggestion").forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        input.value = button.dataset.prompt;
+        input.focus();
+
+        sendMessage();
+
+    });
+
 });
 
 </script>
