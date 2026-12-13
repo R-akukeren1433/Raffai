@@ -22,15 +22,18 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
-import android.content.Context;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.webkit.JavascriptInterface;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class FloatingService extends Service {
+
+    private static final String CHANNEL_ID = "raffai_channel";
+    private static final int NOTIFICATION_ID = 1;
 
     private WindowManager windowManager;
 
@@ -46,12 +49,9 @@ public class FloatingService extends Service {
     private int chatWidth;
     private int chatHeight;
 
-    private static final String CHANNEL_ID = "raffai_channel";
-
     private int dp(float value) {
         return (int) (
-            value * getResources()
-            .getDisplayMetrics().density
+            value * getResources().getDisplayMetrics().density
         );
     }
 
@@ -100,10 +100,7 @@ public class FloatingService extends Service {
         Notification.Builder builder;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            builder = new Notification.Builder(
-                this,
-                CHANNEL_ID
-            );
+            builder = new Notification.Builder(this, CHANNEL_ID);
         } else {
             builder = new Notification.Builder(this);
         }
@@ -117,16 +114,13 @@ public class FloatingService extends Service {
             .build();
 
         if (Build.VERSION.SDK_INT >= 29) {
-
             startForeground(
-                1,
+                NOTIFICATION_ID,
                 notification,
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
             );
-
         } else {
-
-            startForeground(1, notification);
+            startForeground(NOTIFICATION_ID, notification);
         }
     }
 
@@ -134,21 +128,15 @@ public class FloatingService extends Service {
         int color,
         int radius
     ) {
-
-        GradientDrawable drawable =
-            new GradientDrawable();
-
+        GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
         drawable.setCornerRadius(dp(radius));
-
         return drawable;
     }
 
     private int getWindowType() {
-
         if (Build.VERSION.SDK_INT >= 26) {
-            return WindowManager.LayoutParams
-                .TYPE_APPLICATION_OVERLAY;
+            return WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
         }
 
         return WindowManager.LayoutParams.TYPE_PHONE;
@@ -165,140 +153,107 @@ public class FloatingService extends Service {
         bubble.setGravity(Gravity.CENTER);
 
         bubble.setBackground(
-            makeBackground(
-                Color.rgb(115, 80, 230),
-                100
-            )
+            makeBackground(Color.rgb(115, 80, 230), 100)
         );
 
-        bubbleParams =
-            new WindowManager.LayoutParams(
-                dp(58),
-                dp(58),
-                getWindowType(),
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-            );
+        bubbleParams = new WindowManager.LayoutParams(
+            dp(58),
+            dp(58),
+            getWindowType(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        );
 
-        bubbleParams.gravity =
-            Gravity.TOP | Gravity.START;
-
+        bubbleParams.gravity = Gravity.TOP | Gravity.START;
         bubbleParams.x = dp(15);
         bubbleParams.y = dp(180);
 
-        bubble.setOnTouchListener(
-            new View.OnTouchListener() {
+        bubble.setOnTouchListener(new View.OnTouchListener() {
 
-                float startX;
-                float startY;
+            float startX;
+            float startY;
 
-                int initialX;
-                int initialY;
+            int initialX;
+            int initialY;
 
-                boolean moved;
+            boolean moved;
 
-                @Override
-                public boolean onTouch(
-                    View view,
-                    MotionEvent event
-                ) {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
 
-                    switch (event.getAction()) {
+                switch (event.getAction()) {
 
-                        case MotionEvent.ACTION_DOWN:
+                    case MotionEvent.ACTION_DOWN:
+                        startX = event.getRawX();
+                        startY = event.getRawY();
 
-                            startX = event.getRawX();
-                            startY = event.getRawY();
+                        initialX = bubbleParams.x;
+                        initialY = bubbleParams.y;
 
-                            initialX = bubbleParams.x;
-                            initialY = bubbleParams.y;
+                        moved = false;
+                        return true;
 
-                            moved = false;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - startX;
+                        float dy = event.getRawY() - startY;
 
-                            return true;
+                        if (Math.abs(dx) > dp(5) ||
+                            Math.abs(dy) > dp(5)) {
+                            moved = true;
+                        }
 
-                        case MotionEvent.ACTION_MOVE:
+                        bubbleParams.x = initialX + (int) dx;
+                        bubbleParams.y = initialY + (int) dy;
 
-                            float dx =
-                                event.getRawX() - startX;
-
-                            float dy =
-                                event.getRawY() - startY;
-
-                            if (
-                                Math.abs(dx) > dp(5) ||
-                                Math.abs(dy) > dp(5)
-                            ) {
-                                moved = true;
-                            }
-
-                            bubbleParams.x =
-                                initialX + (int) dx;
-
-                            bubbleParams.y =
-                                initialY + (int) dy;
-
+                        try {
                             windowManager.updateViewLayout(
                                 bubble,
                                 bubbleParams
                             );
+                        } catch (Exception ignored) {}
 
-                            return true;
+                        return true;
 
-                        case MotionEvent.ACTION_UP:
-
-                            if (!moved) {
-                                showChatWindow();
-                            }
-
-                            return true;
-                    }
-
-                    return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!moved) {
+                            showChatWindow();
+                        }
+                        return true;
                 }
-            }
-        );
 
-        windowManager.addView(
-            bubble,
-            bubbleParams
-        );
+                return true;
+            }
+        });
+
+        windowManager.addView(bubble, bubbleParams);
     }
 
     private void showChatWindow() {
 
-        if (chatVisible) return;
+        if (chatVisible || bubble == null) return;
 
         chatVisible = true;
-
         bubble.setVisibility(View.GONE);
 
         chatWindow = new LinearLayout(this);
-
-        chatWindow.setOrientation(
-            LinearLayout.VERTICAL
-        );
+        chatWindow.setOrientation(LinearLayout.VERTICAL);
 
         chatWindow.setBackground(
-            makeBackground(
-                Color.rgb(19, 19, 29),
-                18
-            )
+            makeBackground(Color.rgb(19, 19, 29), 18)
         );
 
         createHeader();
         createWebView();
         createResizeHandle();
 
-        chatParams =
-            new WindowManager.LayoutParams(
-                chatWidth,
-                chatHeight,
-                getWindowType(),
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            );
+        chatParams = new WindowManager.LayoutParams(
+            chatWidth,
+            chatHeight,
+            getWindowType(),
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        );
 
         chatParams.gravity = Gravity.CENTER;
 
@@ -306,38 +261,32 @@ public class FloatingService extends Service {
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE |
             WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN;
 
-        windowManager.addView(
-            chatWindow,
-            chatParams
-        );
+        try {
+            windowManager.addView(chatWindow, chatParams);
+        } catch (Exception e) {
+            chatVisible = false;
+            bubble.setVisibility(View.VISIBLE);
+            Toast.makeText(
+                this,
+                "Gagal membuka RaffAI: " + e.getMessage(),
+                Toast.LENGTH_LONG
+            ).show();
+        }
     }
 
     private void createHeader() {
 
         LinearLayout header = new LinearLayout(this);
-
-        header.setOrientation(
-            LinearLayout.HORIZONTAL
-        );
-
+        header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        header.setPadding(
-            dp(12),
-            dp(10),
-            dp(12),
-            dp(10)
-        );
+        header.setPadding(dp(12), dp(10), dp(12), dp(10));
 
         header.setBackground(
-            makeBackground(
-                Color.rgb(43, 38, 65),
-                15
-            )
+            makeBackground(Color.rgb(43, 38, 65), 15)
         );
 
         TextView title = new TextView(this);
-
         title.setText("✦ RAFFAI");
         title.setTextColor(Color.WHITE);
         title.setTextSize(16);
@@ -345,20 +294,12 @@ public class FloatingService extends Service {
 
         header.addView(
             title,
-            new LinearLayout.LayoutParams(
-                0,
-                dp(42),
-                1
-            )
+            new LinearLayout.LayoutParams(0, dp(42), 1)
         );
 
         TextView minimize = new TextView(this);
-
         minimize.setText("MINIMIZE");
-        minimize.setTextColor(
-            Color.rgb(190, 170, 255)
-        );
-
+        minimize.setTextColor(Color.rgb(190, 170, 255));
         minimize.setTextSize(11);
         minimize.setGravity(Gravity.CENTER);
 
@@ -366,108 +307,81 @@ public class FloatingService extends Service {
 
         minimize.setOnClickListener(v -> minimizeChat());
 
-        header.setOnTouchListener(
-            new View.OnTouchListener() {
+        header.setOnTouchListener(new View.OnTouchListener() {
 
-                float startX;
-                float startY;
+            float startX;
+            float startY;
 
-                int initialX;
-                int initialY;
+            int initialX;
+            int initialY;
 
-                boolean dragging;
+            boolean dragging;
 
-                @Override
-                public boolean onTouch(
-                    View view,
-                    MotionEvent event
-                ) {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
 
-                    switch (event.getAction()) {
+                switch (event.getAction()) {
 
-                        case MotionEvent.ACTION_DOWN:
+                    case MotionEvent.ACTION_DOWN:
+                        startX = event.getRawX();
+                        startY = event.getRawY();
 
-                            startX = event.getRawX();
-                            startY = event.getRawY();
+                        initialX = chatParams.x;
+                        initialY = chatParams.y;
 
-                            initialX = chatParams.x;
-                            initialY = chatParams.y;
+                        dragging = false;
+                        return true;
 
-                            dragging = false;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - startX;
+                        float dy = event.getRawY() - startY;
 
-                            return true;
+                        if (Math.abs(dx) > dp(5) ||
+                            Math.abs(dy) > dp(5)) {
+                            dragging = true;
+                        }
 
-                        case MotionEvent.ACTION_MOVE:
+                        if (dragging) {
+                            chatParams.x = initialX + (int) dx;
+                            chatParams.y = initialY + (int) dy;
 
-                            float dx =
-                                event.getRawX() - startX;
-
-                            float dy =
-                                event.getRawY() - startY;
-
-                            if (
-                                Math.abs(dx) > dp(5) ||
-                                Math.abs(dy) > dp(5)
-                            ) {
-                                dragging = true;
-                            }
-
-                            if (dragging) {
-
-                                chatParams.x =
-                                    initialX + (int) dx;
-
-                                chatParams.y =
-                                    initialY + (int) dy;
-
+                            try {
                                 windowManager.updateViewLayout(
                                     chatWindow,
                                     chatParams
                                 );
-                            }
+                            } catch (Exception ignored) {}
+                        }
 
-                            return true;
+                        return true;
 
-                        case MotionEvent.ACTION_UP:
-
-                            if (!dragging) {
-                                minimizeChat();
-                            }
-
-                            return true;
-                    }
-
-                    return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!dragging) {
+                            minimizeChat();
+                        }
+                        return true;
                 }
+
+                return true;
             }
-        );
+        });
 
         chatWindow.addView(
             header,
-            new LinearLayout.LayoutParams(
-                -1,
-                dp(55)
-            )
+            new LinearLayout.LayoutParams(-1, dp(55))
         );
     }
 
     private void createWebView() {
 
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.TRANSPARENT);
 
-        webView.setBackgroundColor(
-            Color.TRANSPARENT
-        );
-
-        WebSettings settings =
-            webView.getSettings();
-
+        WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
 
-        webView.setWebViewClient(
-            new WebViewClient()
-        );
+        webView.setWebViewClient(new WebViewClient());
 
         webView.addJavascriptInterface(
             new AndroidBridge(),
@@ -476,16 +390,10 @@ public class FloatingService extends Service {
 
         chatWindow.addView(
             webView,
-            new LinearLayout.LayoutParams(
-                -1,
-                0,
-                1
-            )
+            new LinearLayout.LayoutParams(-1, 0, 1)
         );
 
-        webView.loadUrl(
-            "file:///android_asset/index.html"
-        );
+        webView.loadUrl("file:///android_asset/index.html");
     }
 
     private void createResizeHandle() {
@@ -497,95 +405,78 @@ public class FloatingService extends Service {
         handle.setTextColor(Color.LTGRAY);
         handle.setGravity(Gravity.RIGHT);
 
-        handle.setPadding(
-            dp(10),
-            dp(4),
-            dp(12),
-            dp(8)
-        );
+        handle.setPadding(dp(10), dp(4), dp(12), dp(8));
 
         chatWindow.addView(
             handle,
-            new LinearLayout.LayoutParams(
-                -1,
-                dp(38)
-            )
+            new LinearLayout.LayoutParams(-1, dp(38))
         );
 
-        handle.setOnTouchListener(
-            new View.OnTouchListener() {
+        handle.setOnTouchListener(new View.OnTouchListener() {
 
-                float startX;
-                float startY;
+            float startX;
+            float startY;
 
-                int initialWidth;
-                int initialHeight;
+            int initialWidth;
+            int initialHeight;
 
-                @Override
-                public boolean onTouch(
-                    View view,
-                    MotionEvent event
-                ) {
+            @Override
+            public boolean onTouch(View view, MotionEvent event) {
 
-                    switch (event.getAction()) {
+                switch (event.getAction()) {
 
-                        case MotionEvent.ACTION_DOWN:
+                    case MotionEvent.ACTION_DOWN:
+                        startX = event.getRawX();
+                        startY = event.getRawY();
 
-                            startX = event.getRawX();
-                            startY = event.getRawY();
+                        initialWidth = chatParams.width;
+                        initialHeight = chatParams.height;
 
-                            initialWidth = chatParams.width;
-                            initialHeight = chatParams.height;
+                        return true;
 
-                            return true;
+                    case MotionEvent.ACTION_MOVE:
+                        int maxWidth = getResources()
+                            .getDisplayMetrics().widthPixels;
 
-                        case MotionEvent.ACTION_MOVE:
+                        int maxHeight = getResources()
+                            .getDisplayMetrics().heightPixels;
 
-                            int maxWidth =
-                                getResources()
-                                .getDisplayMetrics().widthPixels;
-
-                            int maxHeight =
-                                getResources()
-                                .getDisplayMetrics().heightPixels;
-
-                            chatParams.width = Math.max(
-                                dp(260),
-                                Math.min(
-                                    maxWidth - dp(20),
-                                    initialWidth +
-                                    (int) (
-                                        event.getRawX() - startX
-                                    )
+                        chatParams.width = Math.max(
+                            dp(260),
+                            Math.min(
+                                maxWidth - dp(20),
+                                initialWidth + (int) (
+                                    event.getRawX() - startX
                                 )
-                            );
+                            )
+                        );
 
-                            chatParams.height = Math.max(
-                                dp(300),
-                                Math.min(
-                                    maxHeight - dp(40),
-                                    initialHeight +
-                                    (int) (
-                                        event.getRawY() - startY
-                                    )
+                        chatParams.height = Math.max(
+                            dp(300),
+                            Math.min(
+                                maxHeight - dp(40),
+                                initialHeight + (int) (
+                                    event.getRawY() - startY
                                 )
-                            );
+                            )
+                        );
 
+                        try {
                             windowManager.updateViewLayout(
                                 chatWindow,
                                 chatParams
                             );
+                        } catch (Exception ignored) {}
 
-                            return true;
+                        return true;
 
-                        case MotionEvent.ACTION_UP:
-                            return true;
-                    }
-
-                    return true;
+                    case MotionEvent.ACTION_UP:
+                        return true;
                 }
+
+                return true;
             }
-        );
+        });
     }
 
     private void minimizeChat() {
@@ -593,7 +484,6 @@ public class FloatingService extends Service {
         if (!chatVisible) return;
 
         if (webView != null) {
-
             InputMethodManager imm =
                 (InputMethodManager)
                 getSystemService(INPUT_METHOD_SERVICE);
@@ -605,10 +495,15 @@ public class FloatingService extends Service {
         }
 
         if (chatWindow != null) {
-
-            windowManager.removeView(chatWindow);
+            try {
+                windowManager.removeView(chatWindow);
+            } catch (Exception ignored) {}
 
             chatWindow = null;
+        }
+
+        if (webView != null) {
+            webView.destroy();
             webView = null;
         }
 
@@ -626,16 +521,17 @@ public class FloatingService extends Service {
 
             ClipboardManager clipboard =
                 (ClipboardManager)
-                getSystemService(
-                    Context.CLIPBOARD_SERVICE
-                );
+                getSystemService(Context.CLIPBOARD_SERVICE);
 
             clipboard.setPrimaryClip(
-                ClipData.newPlainText(
-                    "RaffAI",
-                    text
-                )
+                ClipData.newPlainText("RaffAI", text)
             );
+
+            Toast.makeText(
+                FloatingService.this,
+                "Kode berhasil disalin",
+                Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
@@ -652,12 +548,16 @@ public class FloatingService extends Service {
     public void onDestroy() {
 
         if (chatWindow != null) {
-            windowManager.removeView(chatWindow);
+            try {
+                windowManager.removeView(chatWindow);
+            } catch (Exception ignored) {}
             chatWindow = null;
         }
 
         if (bubble != null) {
-            windowManager.removeView(bubble);
+            try {
+                windowManager.removeView(bubble);
+            } catch (Exception ignored) {}
             bubble = null;
         }
 
