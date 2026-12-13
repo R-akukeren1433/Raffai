@@ -25,19 +25,24 @@ jobs:
         with:
           gradle-version: '8.4'
 
-      - name: Validate Android Manifest
+      - name: Fix and Validate Android Manifest
         working-directory: .github/workflows
         run: |
           python3 - <<'PY'
+          from pathlib import Path
           import xml.etree.ElementTree as ET
 
-          path = "app/src/main/AndroidManifest.xml"
+          path = Path("app/src/main/AndroidManifest.xml")
+
+          content = path.read_bytes()
+          content = content.lstrip(b"\xef\xbb\xbf \t\r\n")
+          path.write_bytes(content)
 
           try:
               ET.parse(path)
-              print("AndroidManifest.xml valid!")
-          except ET.ParseError as e:
-              print(f"XML ERROR: {e}")
+              print("Manifest berhasil dibersihkan dan valid!")
+          except ET.ParseError as error:
+              print(f"Manifest XML Error: {error}")
               raise
           PY
 
