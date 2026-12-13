@@ -1,8 +1,8 @@
 
+      
       - name: Build Debug APK
         working-directory: .github/workflows
-        run: |
-          set +e
+        run: gradle assembleDebug --stacktrace --console=plain
 
           gradle assembleDebug --stacktrace --console=plain > build.log 2>&1
 
