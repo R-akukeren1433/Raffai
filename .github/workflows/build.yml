@@ -1,58 +1,21 @@
 
-name: Build Android APK
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: temurin
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '8.4'
-
-      - name: Fix and Validate Android Manifest
-        working-directory: .github/workflows
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import xml.etree.ElementTree as ET
-
-          path = Path("app/src/main/AndroidManifest.xml")
-
-          content = path.read_bytes()
-          content = content.lstrip(b"\xef\xbb\xbf \t\r\n")
-          path.write_bytes(content)
-
-          try:
-              ET.parse(path)
-              print("Manifest berhasil dibersihkan dan valid!")
-          except ET.ParseError as error:
-              print(f"Manifest XML Error: {error}")
-              raise
-          PY
-
       - name: Build Debug APK
         working-directory: .github/workflows
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set +e
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: raffai-APK
-          path: .github/workflows/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+          gradle assembleDebug --stacktrace --console=plain > build.log 2>&1
+
+          RESULT=$?
+
+          echo "========== ERROR SUMMARY =========="
+
+          grep -n -A 12 -B 3 -E \
+            "What went wrong:|Could not resolve|Could not find|Could not GET|Caused by:|Execution failed for task" \
+            build.log | head -100 || true
+
+          echo "========== LAST LOGS =========="
+
+          tail -40 build.log
+
+          exit $RESULT
